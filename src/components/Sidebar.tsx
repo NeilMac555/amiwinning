@@ -32,6 +32,7 @@ function Item({ label, href, count, icon, active }: ItemProps) {
     return (
       <Link
         href={href}
+        aria-current={active ? "page" : undefined}
         className={className}
         data-active={active ? "true" : undefined}
       >

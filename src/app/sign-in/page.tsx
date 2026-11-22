@@ -58,170 +58,19 @@ export default function SignInPage() {
     setSubmitting(false);
   };
 
-  return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 24,
-        background: "var(--bg)",
-      }}
-    >
-      <UtmCapture />
-      <div style={{ width: "100%", maxWidth: 380 }}>
-        <div style={{ marginBottom: 32, textAlign: "center" }}>
-          <Link
-            href="/"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 9,
-              fontWeight: 600,
-              fontSize: 14,
-              letterSpacing: "-0.01em",
-              color: "var(--text)",
-              textDecoration: "none",
-            }}
-          >
-            <span className="brand-mark" aria-hidden="true" />
-            {BRAND.name}
-          </Link>
-          <div
-            style={{
-              marginTop: 10,
-              fontFamily: "var(--serif)",
-              fontStyle: "normal",
-              fontSize: 18,
-              fontWeight: 500,
-              letterSpacing: "-0.015em",
-              color: "var(--text-muted)",
-              lineHeight: 1.25,
-              fontVariationSettings: '"opsz" 36, "SOFT" 50',
-              maxWidth: 280,
-              marginInline: "auto",
-            }}
-          >
-            {BRAND.tagline}
-          </div>
-        </div>
-
-        <div className="card" style={{ padding: 24 }}>
-          {!configured ? (
-            <NotConfiguredPanel />
-          ) : sent ? (
-            <SentPanel email={email} onUseDifferent={() => setSent(false)} />
-          ) : (
-            <form onSubmit={submit}>
-              <div
-                style={{
-                  fontSize: 18,
-                  fontWeight: 600,
-                  letterSpacing: "-0.015em",
-                  marginBottom: 4,
-                  fontFamily: "var(--serif)",
-                  fontVariationSettings: '"opsz" 36',
-                }}
-              >
-                Sign in
-              </div>
-              <div
-                style={{
-                  fontSize: 12.5,
-                  color: "var(--text-muted)",
-                  marginBottom: 18,
-                }}
-              >
-                Enter your email — we&rsquo;ll send a one-tap sign-in link. No
-                password. New here? Same flow signs you up.
-              </div>
-
-              <label
-                style={{
-                  display: "block",
-                  fontSize: 10.5,
-                  fontWeight: 600,
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                  marginBottom: 5,
-                }}
-              >
-                Email
-              </label>
-              <input
-                type="email"
-                autoFocus
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                required
-                style={{
-                  width: "100%",
-                  padding: "9px 11px",
-                  fontSize: 13,
-                  fontFamily: "var(--sans)",
-                  background: "var(--surface)",
-                  border: "var(--border-w) solid var(--border-strong)",
-                  borderRadius: 5,
-                  color: "var(--text)",
-                  marginBottom: 16,
-                }}
-              />
-
-              {error && (
-                <div
-                  style={{
-                    fontSize: 12,
-                    color: "var(--red)",
-                    marginBottom: 12,
-                    padding: "8px 10px",
-                    border: "var(--border-w) solid var(--red)",
-                    borderRadius: 5,
-                    background: "var(--red-bg)",
-                  }}
-                >
-                  {error}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={submitting || !email.trim()}
-                style={{
-                  width: "100%",
-                  padding: "10px 16px",
-                  fontSize: 13,
-                  fontWeight: 500,
-                  fontFamily: "var(--sans)",
-                  background: "var(--text)",
-                  color: "var(--bg)",
-                  border: 0,
-                  borderRadius: 6,
-                  cursor: submitting || !email.trim() ? "not-allowed" : "pointer",
-                  opacity: submitting || !email.trim() ? 0.5 : 1,
-                }}
-              >
-                {submitting ? "Sending link…" : "Email me a sign-in link"}
-              </button>
-            </form>
-          )}
-        </div>
-
-        <div
-          style={{
-            textAlign: "center",
-            marginTop: 18,
-            fontSize: 11.5,
-            color: "var(--text-faint)",
-          }}
-        >
-          By signing in you agree to keep your bet log honest.
-        </div>
-      </div>
-    </div>
-  );
+  return <div className="public-auth-page">
+    <UtmCapture />
+    <header className="public-auth-header"><Link href="/" className="brand"><span className="brand-mark" aria-hidden="true"/>{BRAND.name}</Link><Link href="/sample">Sample profile</Link></header>
+    <main className="public-auth-layout"><section className="public-auth-intro"><h1>Your record.<br/>Your perspective.</h1><p>One place to log your bets, understand your performance and follow shared records.</p><Link href="/">Back to Am I Up →</Link></section>
+    <section className="public-auth-panel">{!configured?<NotConfiguredPanel/>:sent?<div role="status"><SentPanel email={email} onUseDifferent={()=>setSent(false)}/></div>:<form onSubmit={submit}>
+      <h2>Create an account<br/>or sign in.</h2><p>Enter your email for a sign-in link. New here? The same flow creates your account. No password to remember.</p>
+      <label htmlFor="signin-email">Email address</label><input id="signin-email" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required/>
+      {error&&<p className="auth-error" role="alert">{error}</p>}
+      <button className="btn-primary" type="submit" disabled={submitting||!email.trim()}>{submitting?"Sending link…":"Email me a sign-in link"}</button>
+      <p className="auth-fine">By signing in you agree to keep your bet log honest.</p>
+    </form>}</section></main>
+    <footer className="public-auth-footer"><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link></footer>
+  </div>;
 }
 
 function SentPanel({

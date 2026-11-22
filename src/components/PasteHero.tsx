@@ -50,6 +50,9 @@ interface Props {
   // normal parse.
   firstRun?: boolean;
   compact?: boolean;
+  /** Local design preview: never calls the parser or writes bets. */
+  preview?: boolean;
+  previewBookName?: string;
 }
 
 function uid(): string {
@@ -117,7 +120,7 @@ async function fileToDataUrl(file: File | Blob): Promise<string> {
   });
 }
 
-export function PasteHero({ onCommitted, firstRun = false, compact = false }: Props) {
+export function PasteHero({ onCommitted, firstRun = false, compact = false, preview = false, previewBookName = "Ylose Soccer" }: Props) {
   const { activeBook } = useAuth();
   // Initialise the textarea with the sample tip only when we're mounting
   // into first-run mode. useState's initial-value function runs once, so
@@ -235,7 +238,16 @@ export function PasteHero({ onCommitted, firstRun = false, compact = false }: Pr
   const hasInput = text.trim().length > 0 || images.length > 0;
 
   const runParse = async () => {
-    if (!hasInput) return;
+    if (!hasInput || loading) return;
+    if (preview) {
+      setLoading(true);
+      await new Promise(resolve => setTimeout(resolve, 1400));
+      setLoading(false);
+      // Event-handler-only simulation, never executed during render.
+      // eslint-disable-next-line react-hooks/purity
+      setJustAdded({ ids: [], count: 6, expiresAt: Date.now() + 30_000 });
+      return;
+    }
     // Snapshot the "sample" flag at click-time so the source tag we assign
     // reflects what the user actually parsed, not any state change that
     // might happen while the parse call is in flight.
@@ -402,7 +414,7 @@ export function PasteHero({ onCommitted, firstRun = false, compact = false }: Pr
     setJustAdded(null);
     setUndone(count);
     // Tell the parent to re-aggregate now that the bets are gone.
-    onCommitted?.(0);
+    if (!preview) onCommitted?.(0);
     // Hide the "Undone" confirmation after 4s.
     setTimeout(() => setUndone((cur) => (cur === count ? null : cur)), 4_000);
   };
@@ -435,14 +447,14 @@ export function PasteHero({ onCommitted, firstRun = false, compact = false }: Pr
 
   // Fallback matches the first-run mockup — new accounts see "Default
   // book" until they've either used or created a real book.
-  const bookName = activeBook?.name ?? "Default book";
+  const bookName = preview ? previewBookName : activeBook?.name ?? "Default book";
 
   // -------------------------------------------------------------------------
   // Eyebrow row (shared across input + review states)
 
   const eyebrow = (
     <div className="paste-hero-eyebrow-row">
-      <span className="paste-hero-eyebrow">Paste &amp; parse · AI</span>
+      <span className="paste-hero-source-label">Text &amp; screenshots</span>
       <span className="paste-hero-book-wrap">
         <span className="paste-hero-book-label">Logging to</span>
         <span className="paste-hero-book-chip">{bookName}</span>
@@ -455,14 +467,14 @@ export function PasteHero({ onCommitted, firstRun = false, compact = false }: Pr
 
   if (justAdded != null) {
     return (
-      <div className="paste-hero paste-hero--success">
+      <div className="paste-hero paste-hero--success" role="status" aria-live="polite">
         <span className="paste-hero-success-text">
           <span className="paste-hero-success-check">✓</span>
           <span>
             <strong>
-              Logged {justAdded.count} bet{justAdded.count === 1 ? "" : "s"}
+              {justAdded.count} bet{justAdded.count === 1 ? "" : "s"}
             </strong>{" "}
-            to {bookName}.
+            added to {bookName}.
             {/* Countdown timer in the toast — sets the expectation that the
                 undo window is short, not the whole session. */}
             <span className="paste-hero-undo-timer">
@@ -480,7 +492,7 @@ export function PasteHero({ onCommitted, firstRun = false, compact = false }: Pr
             ↺ Undo
           </button>
           <Link
-            href="/bets"
+            href={preview ? "/dev/bet-log-preview" : "/bets"}
             className="btn-ghost"
             style={{ padding: "6px 12px", fontSize: 12 }}
           >
@@ -504,7 +516,7 @@ export function PasteHero({ onCommitted, firstRun = false, compact = false }: Pr
 
   if (undone != null) {
     return (
-      <div className="paste-hero paste-hero--success">
+      <div className="paste-hero paste-hero--success" role="status" aria-live="polite">
         <span className="paste-hero-success-text">
           <span className="paste-hero-success-check">↺</span>
           <span>
@@ -543,19 +555,16 @@ export function PasteHero({ onCommitted, firstRun = false, compact = false }: Pr
 
   return (
     <div className={`paste-hero paste-hero--input${compact ? " paste-hero--compact" : ""}${text.trim() || images.length ? " paste-hero--has-content" : ""}`} onPaste={onHeroPaste}>
-      {eyebrow}
 
       <h2 className="paste-hero-title">
-        Paste <em>anything.</em>
+        Paste your bets.
       </h2>
-      <p className="paste-hero-subtitle">
-        X posts, Telegram channels, Substack tips, paper notes, bookmaker
-        copy-paste — <strong>or paste a screenshot directly</strong>. AI
-        extracts every bet — date, market, odds, stake, result — ready to
-        commit.
-      </p>
-
+      <p className="paste-hero-subtitle">From your bookmaker, Telegram or a screenshot. We’ll pick out the details.</p>
+      {eyebrow}
+      <label className="sr-only" htmlFor="paste-bet-input">Bet text or screenshot</label>
       <textarea
+        id="paste-bet-input"
+        disabled={loading}
         className="paste-hero-textarea"
         value={text}
         onChange={(e) => {
@@ -604,7 +613,8 @@ or drop a screenshot of your bet slip / X post / Telegram tip in here.`}
         </div>
       )}
 
-      {error && <div className="paste-hero-error">{error}</div>}
+      {error && <div className="paste-hero-error" role="alert">{error}</div>}
+      {loading && <div className="paste-reading" role="status"><span className="paste-spinner" />Reading your bets… <span>Keep this page open.</span></div>}
 
       <div className="paste-hero-footer">
         <span className="paste-hero-footer-actions">
@@ -644,7 +654,7 @@ or drop a screenshot of your bet slip / X post / Telegram tip in here.`}
               carrying the "here's what your dashboard becomes" nudge
               on its own. */}
           <span className="paste-hero-commit-status">
-            Logs instantly — undo within 30 seconds
+            Adds to your book · 30 seconds to undo
           </span>
         </span>
         <button
@@ -659,7 +669,7 @@ or drop a screenshot of your bet slip / X post / Telegram tip in here.`}
             <>Parsing…</>
           ) : (
             <>
-              Parse bets
+              Parse &amp; log
               <span style={{ fontSize: 14, marginLeft: -2 }}>→</span>
             </>
           )}

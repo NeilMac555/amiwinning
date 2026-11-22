@@ -15,6 +15,10 @@
 // accent word.
 
 import Link from "next/link";
+import { EquityCurve } from "@/components/EquityCurve";
+import {UnitProvider} from "@/components/UnitContext";
+import {SAMPLE_BETS} from "@/lib/sample-profile";
+import {aggregateFromBets} from "@/lib/aggregate";
 import { BRAND } from "@/lib/brand";
 import { DemoPasteBox } from "@/components/DemoPasteBox";
 import { UtmCapture } from "@/components/UtmCapture";
@@ -80,6 +84,7 @@ const EQUITY_PATH =
   "M0,30 L3,29.6 L6,29.3 L9,29.5 L12,28.8 L15,28.5 L18,29.1 L21,28.4 L24,27.9 L27,28.3 L30,27.6 L33,26.9 L36,27.3 L39,26.5 L42,25.8 L45,26.2 L48,25.5 L51,24.8 L54,25.3 L57,24.6 L60,23.9 L63,24.4 L66,23.5 L69,22.7 L72,21.9 L75,22.6 L78,21.7 L81,22.5 L84,23.8 L87,25.2 L90,26.1 L93,26.8 L96,26.3 L99,25.4 L102,24.5 L105,23.4 L108,22.1 L111,21.0 L114,20.2 L117,19.1 L120,18.4 L123,19.2 L126,18.3 L129,17.5 L132,17.9 L135,16.8 L138,15.9 L141,16.4 L144,17.6 L147,19.2 L150,20.5 L153,21.1 L156,20.4 L159,19.3 L162,18.1 L165,17.0 L168,15.8 L171,14.6 L174,13.5 L177,14.1 L180,12.9 L183,11.7 L186,10.5 L189,11.2 L192,9.8 L195,8.3 L198,6.5 L200,4";
 
 export function LandingPage() {
+  const sample=aggregateFromBets(SAMPLE_BETS);
   return (
     <div className="landing-page">
       {/* Captures utm_source / utm_medium / utm_campaign / referrer
@@ -112,7 +117,7 @@ export function LandingPage() {
         <section className="landing-hero">
           <div className="landing-hero-text">
             <h1 className="landing-headline">
-              Free bet tracker. Paste your bets. Know where you stand.
+              The terminal for serious punters.
             </h1>
             <p className="landing-sub">
               Turn screenshots, bookmaker text and tips into a betting
@@ -148,12 +153,13 @@ export function LandingPage() {
             </p>
           </div>
 
-          <DemoPasteBox />
+          <div className="landing-performance"><div className="landing-performance-head"><strong>Your performance, in focus.</strong><span>Illustrative data</span></div><UnitProvider unit="u"><EquityCurve data={sample.equity} weekly={sample.weekly} mode="cumulative" range="All" statusLabel="Sample record"/></UnitProvider></div>
         </section>
 
         <section className="landing-explainer" aria-labelledby="tracker-how">
           <h2 id="tracker-how">How to track your bets with Am I Up</h2>
           <ImportDemoVideo />
+          <div className="landing-try"><h3>Try pasting a bet</h3><DemoPasteBox /></div>
           <ol className="landing-steps">
             <li>
               <span className="landing-step-number" aria-hidden="true">01</span>

@@ -4,6 +4,7 @@ import { AuthProvider } from "@/lib/auth";
 import { MobileNavProvider } from "@/lib/mobile-nav";
 import { BRAND } from "@/lib/brand";
 import "./globals.css";
+import "./refreshed-ui.css";
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
