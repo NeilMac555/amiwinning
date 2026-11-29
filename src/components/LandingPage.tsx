@@ -160,7 +160,7 @@ export function LandingPage() {
             <p className="landing-fine">
               No credit card. Export your record whenever you want.
             </p>
-            <p className={styles.community}><strong>Over 1,200 registered users.</strong> Built by professional bettor <Link href="/author/neil-macdonald">Neil Macdonald</Link>.</p>
+            <p className={styles.community}><strong>Over 1,200 registered users.</strong> Built by professional bettor <a href="https://www.sharpsidesoccer.com/">Neil Macdonald (Neil Mac)</a>, co-author of Sharp Side Soccer, a football betting newsletter with Will White.</p>
           </div>
 
           <div className="landing-performance"><div className="landing-performance-head"><strong>Your performance, in focus.</strong><span>Illustrative data</span></div><UnitProvider unit="u"><EquityCurve data={sampleEquity} weekly={sample.weekly} mode="cumulative" range="All" statusLabel="Sample record"/></UnitProvider></div>
