@@ -69,7 +69,7 @@ export default function SharpSideSoccerResults() {
             <h2 className="learn-h2">Why I built a free bet tracker</h2>
             <p>I have been fortunate enough to make a good living from professional gambling, my newsletter and other ventures. Am I Up is my way of giving something back to the community that has given me so much.</p>
             <p>Keeping a usable record should be straightforward. You can paste bookmaker text, Telegram tips or social posts, upload a bet-slip screenshot, or import a CSV or Excel spreadsheet. Text and screenshot parsing logs the extracted bets automatically, so check the saved details; Undo is available for 30 seconds.</p>
-            <p>Tracking, performance reports and CSV exports are free. Daily AI limits apply, and manual entry remains available. Public sharing is optional.</p>
+            <p><Link href="/">Am I Up’s free bet tracker</Link> includes tracking, performance reports and CSV exports. Daily AI limits apply, and manual entry remains available. Public sharing is optional. You can try the homepage demo before creating an account.</p>
             <p><Link href="/learn/import-bet-screenshots">See how a message or screenshot becomes a recorded bet →</Link></p>
           </section>
 

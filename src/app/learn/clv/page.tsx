@@ -447,6 +447,7 @@ export default function ClvPage() {
           </section>
 
           {/* CTA */}
+          <p className="learn-section">To track this over time, use <Link href="/">Am I Up’s free bet tracker</Link> to record your bets and their closing odds. Your dashboard shows CLV where closing odds are supplied, alongside your actual profit and loss.</p>
           <section className="learn-cta">
             <div>
               <div className="learn-cta-title">

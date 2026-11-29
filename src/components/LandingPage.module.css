@@ -1,0 +1,15 @@
+.community {
+  margin: 6px 0 0;
+  max-width: 44ch;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.community strong { color: var(--text); font-weight: 600; }
+.community a { color: var(--text); text-underline-offset: 3px; }
+.guides { list-style: none; padding: 0; margin: 24px 0; }
+.guides li { padding: 20px 0; border-top: 1px solid var(--border); }
+.guides a { display: flex; justify-content: space-between; gap: 20px; color: var(--text); font-size: 18px; font-weight: 500; text-decoration: none; }
+.guides a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.guides li p { margin: 8px 0 0; }
+.guides a:focus-visible, .community a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }

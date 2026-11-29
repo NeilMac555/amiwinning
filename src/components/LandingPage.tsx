@@ -23,6 +23,7 @@ import { BRAND } from "@/lib/brand";
 import { DemoPasteBox } from "@/components/DemoPasteBox";
 import { UtmCapture } from "@/components/UtmCapture";
 import { ImportDemoVideo } from "@/components/ImportDemoVideo";
+import styles from "./LandingPage.module.css";
 
 const SAMPLE_HANDLE = "sample";
 
@@ -85,6 +86,15 @@ const EQUITY_PATH =
 
 export function LandingPage() {
   const sample=aggregateFromBets(SAMPLE_BETS);
+  // The homepage is a fixed illustrative record, not an account dashboard.
+  // End its chart at the last sample bet instead of padding through today.
+  const lastSampleDay = sample.equity.points.reduce(
+    (last, point, index) => point.bets > 0 ? index : last, 0,
+  );
+  const sampleEquity = {
+    ...sample.equity,
+    points: sample.equity.points.slice(0, lastSampleDay + 1),
+  };
   return (
     <div className="landing-page">
       {/* Captures utm_source / utm_medium / utm_campaign / referrer
@@ -117,12 +127,11 @@ export function LandingPage() {
         <section className="landing-hero">
           <div className="landing-hero-text">
             <h1 className="landing-headline">
-              The terminal for serious punters.
+              The free bet tracker that shows where you stand.
             </h1>
             <p className="landing-sub">
-              Turn screenshots, bookmaker text and tips into a betting
-              record. Track profit and loss, yield and performance.
-              All free, with no credit card required.
+              Paste a bet slip, import your spreadsheet and track your
+              profit, ROI and betting history. Free. No bookmaker login required.
             </p>
             <div className="landing-cta-row">
               <Link
@@ -145,19 +154,21 @@ export function LandingPage() {
                   textDecoration: "none",
                 }}
               >
-                Explore a sample profile
+                See a sample betting record
               </Link>
             </div>
             <p className="landing-fine">
-              No credit card. Your data exportable anytime. Daily backups.
+              No credit card. Export your record whenever you want.
             </p>
+            <p className={styles.community}><strong>Over 1,200 registered users.</strong> Built by professional bettor <Link href="/author/neil-macdonald">Neil Macdonald</Link>.</p>
           </div>
 
-          <div className="landing-performance"><div className="landing-performance-head"><strong>Your performance, in focus.</strong><span>Illustrative data</span></div><UnitProvider unit="u"><EquityCurve data={sample.equity} weekly={sample.weekly} mode="cumulative" range="All" statusLabel="Sample record"/></UnitProvider></div>
+          <div className="landing-performance"><div className="landing-performance-head"><strong>Your performance, in focus.</strong><span>Illustrative data</span></div><UnitProvider unit="u"><EquityCurve data={sampleEquity} weekly={sample.weekly} mode="cumulative" range="All" statusLabel="Sample record"/></UnitProvider></div>
         </section>
 
         <section className="landing-explainer" aria-labelledby="tracker-how">
           <h2 id="tracker-how">How to track your bets with Am I Up</h2>
+          <p>See a bet slip become a tracked bet in 18 seconds, then try the text demo below. No account needed for the demo.</p>
           <ImportDemoVideo />
           <div className="landing-try"><h3>Try pasting a bet</h3><DemoPasteBox /></div>
           <ol className="landing-steps">
@@ -176,7 +187,7 @@ export function LandingPage() {
             <li>
               <span className="landing-step-number" aria-hidden="true">03</span>
               <h3>See your performance</h3>
-              <p>Follow your profit and loss, <Link href="/learn/yield">yield</Link> and
+              <p>Follow your profit and loss, <Link href="/learn/roi">betting ROI</Link> and
                 equity curve. Compare sports and markets to understand where
                 your results are coming from.</p>
             </li>
@@ -313,7 +324,7 @@ export function LandingPage() {
           <h2 id="tracker-questions">Questions about tracking your bets</h2>
           <details>
             <summary>Why is Am I Up free?</summary>
-            <p>Free, as a way of giving back to the betting community.</p>
+            <p>Neil Macdonald built Am I Up as a way of giving back to the betting community. Bet logging, your dashboard and CSV exports are free. Daily AI parsing limits apply; manual entry remains available. <Link href="/author/neil-macdonald">Meet the founder</Link>.</p>
           </details>
           <details>
             <summary>Do I need to connect my bookmaker account?</summary>
@@ -337,6 +348,16 @@ export function LandingPage() {
               or guarantee a profit. Its purpose is to help you understand
               your results over time.</p>
           </details>
+        </section>
+        <section className="landing-explainer" aria-labelledby="tracker-guides">
+          <h2 id="tracker-guides">Make sense of your betting record.</h2>
+          <p>Start with the numbers that matter, and understand what they can and cannot tell you.</p>
+          <ul className={styles.guides}>
+            <li><Link href="/learn/roi">How to calculate betting ROI <span aria-hidden="true">→</span></Link><p>Measure profit against the amount you staked.</p></li>
+            <li><Link href="/learn/clv">What closing line value tells you <span aria-hidden="true">→</span></Link><p>Compare the odds you took with the closing price.</p></li>
+            <li><Link href="/learn/import-bet-screenshots">Turn screenshots into tracked bets <span aria-hidden="true">→</span></Link><p>Bring your bet slips and Telegram tips into one record.</p></li>
+          </ul>
+          <Link href="/learn">Browse all betting guides →</Link>
         </section>
         <section className="landing-ecosystem" aria-labelledby="steamwatch-title">
           <div>

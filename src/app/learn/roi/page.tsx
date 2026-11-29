@@ -444,6 +444,7 @@ export default function RoiPage() {
           </section>
 
           {/* CTA */}
+          <p className="learn-section">Want to see the calculation on your own record? <Link href="/">Am I Up’s free bet tracker</Link> calculates stake-based ROI from your saved bets, alongside profit/loss and drawdown. You can explore the demo before creating an account.</p>
           <section className="learn-cta">
             <div>
               <div className="learn-cta-title">

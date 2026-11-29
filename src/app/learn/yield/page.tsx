@@ -450,6 +450,7 @@ export default function YieldPage() {
             ))}
           </section>
 
+          <p className="learn-section">Apply this to your own bets with <Link href="/">the free betting tracker from Am I Up</Link>. Import an existing spreadsheet or log new bets to see yield alongside total stakes, profit and sample size.</p>
           <section className="learn-cta">
             <div>
               <div className="learn-cta-title">
