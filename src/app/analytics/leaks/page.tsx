@@ -3,7 +3,7 @@
 // /analytics/leaks — Biggest Leaks report.
 //
 // Where the user is losing (and winning) the most money, sliced across
-// competition, market, sport, and odds bucket. See src/lib/leaks.ts for
+// competition, market, and sport. See src/lib/leaks.ts for
 // the ranking formula and confidence tiers.
 //
 // Shape mirrors /analytics: client-rendered from the local bets cache,
@@ -120,7 +120,7 @@ export default function LeaksPage() {
                 </p>
                 <p>
                   A leak needs at least 30 settled bets in the same
-                  competition / market / odds range before we&rsquo;ll
+                  competition / market / sport before we&rsquo;ll
                   call it out — otherwise we&rsquo;d just be pattern-
                   matching variance. Keep logging.
                 </p>
@@ -165,13 +165,11 @@ export default function LeaksPage() {
                   <h3 className="leaks-h3">How this is calculated</h3>
                   <ul>
                     <li>
-                      Bets are sliced four ways: <strong>sport</strong>,{" "}
+                      Bets are sliced three ways: <strong>sport</strong>,{" "}
                       <strong>competition</strong> (e.g. Premier League,
                       Champions League, NBA, ATP Tour),{" "}
                       <strong>market type</strong> (correct score,
-                      goalscorer, BTTS, over/under, etc.), and{" "}
-                      <strong>odds bucket</strong> (short / mid / longshot
-                      / big longshot).
+                      goalscorer, BTTS, over/under, etc.).
                     </li>
                     <li>
                       Only settled bets count. Pending and void bets are

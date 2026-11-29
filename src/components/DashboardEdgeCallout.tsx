@@ -229,8 +229,6 @@ function dimensionShort(d: string): string {
       return "COMPETITION";
     case "market":
       return "MARKET";
-    case "odds":
-      return "ODDS";
     default:
       return d.toUpperCase();
   }

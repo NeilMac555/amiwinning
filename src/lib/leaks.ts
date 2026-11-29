@@ -1,7 +1,7 @@
 // Biggest Leaks analyzer.
 //
 // The idea: slice a user's settled bets across three axes — competition,
-// market type, and odds bucket — and surface the segments where they're
+// market type, and sport — and surface the segments where they're
 // losing (or winning) the most money AND where the sample size is large
 // enough for the number to mean something.
 //
@@ -26,6 +26,8 @@ import type { ImportedBet } from "./import/types";
 import { byMarket, byCompetition } from "./analytics";
 import { classifySport } from "./sport-classify";
 
+// Odds remains a supported type for the separate weekly-report breakdown.
+// It is deliberately excluded from analyzeLeaks rankings below.
 export type LeakDimension = "competition" | "market" | "sport" | "odds";
 export type Confidence = "early" | "moderate" | "strong";
 
@@ -58,7 +60,7 @@ const TOP_STRENGTHS = 5;
 const SPORT_DOMINANCE_THRESHOLD = 0.70;
 
 // Maximum entries any single dimension can contribute to a list. Without
-// this, high-P/L high-sample dimensions (sport, odds) can hog every
+// this, high-P/L high-sample dimensions (sport) can hog every
 // slot and drown out granular insights (specific markets, specific
 // competitions).
 const MAX_PER_DIMENSION = 2;
@@ -74,68 +76,6 @@ function confidenceOf(n: number): Confidence {
   if (n >= 100) return "strong";
   if (n >= 30) return "moderate";
   return "early";
-}
-
-// ─ Odds bucket dimension (not in analytics.ts, defined here) ─────────────
-
-interface OddsBucket {
-  label: string;
-  min: number;
-  max: number;
-}
-const ODDS_BUCKETS: OddsBucket[] = [
-  { label: "Short odds (< 1.7)",        min: 0,    max: 1.7 },
-  { label: "Mid odds (1.7 – 2.5)",      min: 1.7,  max: 2.5 },
-  { label: "Longshots (2.5 – 4.0)",     min: 2.5,  max: 4.0 },
-  { label: "Big longshots (4.0+)",       min: 4.0,  max: Infinity },
-];
-
-function bucketOdds(odds: number): OddsBucket | null {
-  for (const b of ODDS_BUCKETS) {
-    if (odds >= b.min && odds < b.max) return b;
-  }
-  return null;
-}
-
-function byOddsBucket(bets: ImportedBet[]): Leak[] {
-  const groups = new Map<
-    string,
-    { pl: number; stake: number; n: number; wins: number; oddsSum: number }
-  >();
-  for (const b of bets) {
-    if (!isSettled(b)) continue;
-    const bucket = bucketOdds(b.odds);
-    if (!bucket) continue;
-    const cur = groups.get(bucket.label) ?? {
-      pl: 0,
-      stake: 0,
-      n: 0,
-      wins: 0,
-      oddsSum: 0,
-    };
-    cur.pl += b.pl;
-    cur.stake += b.stake;
-    cur.n++;
-    cur.oddsSum += b.odds;
-    if (isWin(b)) cur.wins++;
-    groups.set(bucket.label, cur);
-  }
-  const rows: Leak[] = [];
-  for (const [label, v] of groups.entries()) {
-    if (v.n < MIN_N_FOR_ROI_LEAK) continue;
-    rows.push({
-      dimension: "odds",
-      label,
-      n: v.n,
-      pl: round2(v.pl),
-      yieldPct: v.stake > 0 ? round2((v.pl / v.stake) * 100) : 0,
-      avgOdds: round2(v.oddsSum / v.n),
-      winRate: round1((v.wins / v.n) * 100),
-      confidence: confidenceOf(v.n),
-      score: Math.abs(v.pl) * Math.sqrt(v.n),
-    });
-  }
-  return rows;
 }
 
 // ─ Sport dimension ───────────────────────────────────────────────────────
@@ -249,7 +189,6 @@ export function analyzeLeaks(bets: ImportedBet[]): LeakAnalysis {
     ...(includeSportDim ? sportSlices : []),
     ...competitionLeaks(bets),
     ...marketLeaks(bets),
-    ...byOddsBucket(bets),
   ];
 
   const leaks = pickTopByDimension(
@@ -266,7 +205,7 @@ export function analyzeLeaks(bets: ImportedBet[]): LeakAnalysis {
 
 /**
  * Pick top-N leaks with per-dimension caps so no single dimension
- * (sport, odds, market, competition) can hog every slot. Sort by
+ * (sport, market, competition) can hog every slot. Sort by
  * composite score desc, then greedily fill respecting MAX_PER_DIMENSION.
  * Falls through to unbounded selection once the caps are exhausted so
  * we never return fewer than `n` items when raw data is available.
