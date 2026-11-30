@@ -1,3 +1,5 @@
+import { fmtPL, fmtStake, fmtUnit, type DisplayUnit } from "@/lib/display-unit";
+import { UnitProvider } from "@/components/UnitContext";
 // Shared server renderer. Protected profiles are invoked only after token verification.
 // Per-book public tipster profile — server-rendered. Path is
 // /<handle>/<book-slug>, e.g. /somehandle/premier-league.
@@ -62,8 +64,7 @@ export async function generateMetadata({
   const bets = bookPerformanceBets(storedBets, profile.userId);
   const settledCount = bets.filter((b) => b.status !== "pending").length;
   const lifetimePl = bets.reduce((s, b) => s + b.pl, 0);
-  const plLabel =
-    lifetimePl >= 0 ? `+${lifetimePl.toFixed(1)}u` : `${lifetimePl.toFixed(1)}u`;
+  const plLabel = fmtPL(lifetimePl, profile.displayUnit ?? "u");
   const name = profile.displayName ?? profile.handle;
   // Include the book slug in the metadata so a shared link's card
   // makes it obvious which book the numbers came from. e.g.
@@ -92,10 +93,8 @@ export async function generateMetadata({
 
 // ─ Helpers ──────────────────────────────────────────────────────────────
 
-function fmtPl(pl: number): { value: string; tone: "pos" | "neg" | "flat" } {
-  if (pl > 0) return { value: `+${pl.toFixed(1)}u`, tone: "pos" };
-  if (pl < 0) return { value: `${pl.toFixed(1)}u`, tone: "neg" };
-  return { value: "0.0u", tone: "flat" };
+function fmtPl(pl: number, unit: DisplayUnit): { value: string; tone: "pos" | "neg" | "flat" } {
+  return { value: fmtPL(pl, unit), tone: pl > 0 ? "pos" : pl < 0 ? "neg" : "flat" };
 }
 
 function fmtPct(n: number, dp = 1): string {
@@ -141,7 +140,8 @@ export default async function ProfilePage({ params, accessToken }: PageProps) {
   const data = aggregateFromBets(bets);
   const settledCount = bets.filter((b) => b.status !== "pending").length;
   const lifetimePl = bets.reduce((s, b) => s + b.pl, 0);
-  const lifetime = fmtPl(lifetimePl);
+  const unit = profile.displayUnit ?? "u";
+  const lifetime = fmtPl(lifetimePl, unit);
   const name = profile.displayName ?? profile.handle;
   // Capture once before render — passed down to children that need it
   // for recency sorts. This is an async server component (one render per
@@ -150,7 +150,7 @@ export default async function ProfilePage({ params, accessToken }: PageProps) {
   const nowMs = Date.now();
 
   return (
-    <div className="profile-page">
+    <UnitProvider unit={unit}><div className="profile-page">
       {/* Capture utm_* on entry so signup attribution fires when the
           viewer clicks through. Profile URLs are Neil's actual marketing
           links, so this must fire here, not just on / and /sign-in. */}
@@ -286,7 +286,7 @@ export default async function ProfilePage({ params, accessToken }: PageProps) {
               tone="neg"
               sub={
                 data.kpis.peakDrawdown && data.kpis.peakDrawdown > 0
-                  ? `−${data.kpis.peakDrawdown.toFixed(1)}u peak-to-trough`
+                  ? `${fmtPL(-data.kpis.peakDrawdown, unit)} peak-to-trough`
                   : "peak-to-trough"
               }
             />
@@ -314,7 +314,7 @@ export default async function ProfilePage({ params, accessToken }: PageProps) {
                 cumulative · {settledCount.toLocaleString()} bets
               </div>
             </div>
-            <ProfileEquity equity={data.equity} weekly={data.weekly} showClv={!hideClv} lastBetAgo={data.kpis.lastBetAgo} />
+            <ProfileEquity unit={unit} equity={data.equity} weekly={data.weekly} showClv={!hideClv} lastBetAgo={data.kpis.lastBetAgo} />
           </section>
         )}
 
@@ -350,7 +350,7 @@ export default async function ProfilePage({ params, accessToken }: PageProps) {
                 last 18 months · green = profit · red = loss
               </div>
             </div>
-            <MonthlyBars bets={bets} />
+            <MonthlyBars bets={bets} unit={unit} />
           </section>
         )}
 
@@ -361,7 +361,7 @@ export default async function ProfilePage({ params, accessToken }: PageProps) {
 
         {/* Full settled bet history */}
         {settledCount > 0 && (
-          <RecentSettledTable bets={bets} nowMs={nowMs} />
+          <RecentSettledTable unit={unit} bets={bets} nowMs={nowMs} />
         )}
 
         {settledCount === 0 && (
@@ -393,7 +393,7 @@ export default async function ProfilePage({ params, accessToken }: PageProps) {
           </Link>
         </footer>
       </main>
-    </div>
+    </div></UnitProvider>
   );
 }
 
@@ -421,7 +421,7 @@ function Kpi({
 // Inline server component — shows the last 18 months of P/L as bars.
 // Each bar is green when the month was net positive, red when negative.
 
-function MonthlyBars({ bets }: { bets: ImportedBet[] }) {
+function MonthlyBars({ bets, unit }: { bets: ImportedBet[]; unit: DisplayUnit }) {
   const rows = monthlyPL(bets, 18);
   if (rows.length === 0) {
     return (
@@ -465,10 +465,10 @@ function MonthlyBars({ bets }: { bets: ImportedBet[] }) {
         })}
         {/* Y-axis labels */}
         <text x="6" y={padT + 8} fontSize="9" fill="var(--text-faint)" fontFamily="var(--mono)">
-          +{Math.round(maxAbs)}u
+          {fmtUnit(maxAbs, unit, { signed: true, dp: 0 })}
         </text>
         <text x="6" y={H - padB + 12} fontSize="9" fill="var(--text-faint)" fontFamily="var(--mono)">
-          -{Math.round(maxAbs)}u
+          {fmtUnit(-maxAbs, unit, { signed: true, dp: 0 })}
         </text>
       </svg>
       <div className="profile-monthly-labels">
@@ -489,10 +489,12 @@ function MonthlyBars({ bets }: { bets: ImportedBet[] }) {
 // /u/[handle]/page.tsx for the full rationale.
 
 function RecentSettledTable({
+  unit,
   bets,
   nowMs,
 }: {
   bets: ImportedBet[];
+  unit: DisplayUnit;
   nowMs: number;
 }) {
   const isSettled = (s: string) =>
@@ -533,7 +535,7 @@ function RecentSettledTable({
               const sport = classifySport(b);
               const tone = b.pl > 0 ? "pos" : b.pl < 0 ? "neg" : "flat";
               const plStr =
-                b.pl > 0 ? `+${b.pl.toFixed(2)}u` : `${b.pl.toFixed(2)}u`;
+                fmtPL(b.pl, unit);
               const date = new Date(b.kickoff).toLocaleDateString("en-GB", {
                 day: "2-digit",
                 month: "short",
@@ -552,7 +554,7 @@ function RecentSettledTable({
                     <span className="sel-main">{b.selection}</span>
                   </td>
                   <td className="num mono">{b.odds.toFixed(2)}</td>
-                  <td className="num mono">{b.stake.toFixed(1)}u</td>
+                  <td className="num mono">{fmtStake(b.stake, unit)}</td>
                   <td className={`num mono num-${tone}`}>{plStr}</td>
                   <td>
                     <span className={`badge ${statusTone(b.status)}`}>

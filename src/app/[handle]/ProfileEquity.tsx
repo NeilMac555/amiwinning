@@ -6,10 +6,11 @@
 // React hooks itself).
 
 import { EquityCurve } from "@/components/EquityCurve";
-import { UnitProvider } from "@/components/UnitContext";
+import { UnitProvider, type DisplayUnit } from "@/components/UnitContext";
 import type { EquityData } from "@/lib/data";
 
 interface Props {
+  unit?: DisplayUnit;
   equity: EquityData;
   weekly: number[];
   isSample?: boolean;
@@ -18,11 +19,10 @@ interface Props {
   lastBetAgo?: string;
 }
 
-export function ProfileEquity({ equity, weekly, isSample = false, showClv = true, lastBetAgo }: Props) {
+export function ProfileEquity({ unit = "u", equity, weekly, isSample = false, showClv = true, lastBetAgo }: Props) {
   return (
-    // Public profiles always render in unit-mode (u) — we don't know the
-    // viewer's preferred currency, and units are the bet-tracking universal.
-    <UnitProvider unit="u">
+    // Always use the record owner's denomination, never the viewer's.
+    <UnitProvider unit={unit}>
       <EquityCurve
         showClv={showClv}
         data={equity}

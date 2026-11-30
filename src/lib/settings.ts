@@ -1,5 +1,5 @@
-// User display preferences. Persists in localStorage so settings survive
-// reloads. When Supabase auth lands, this module is the swap-out point.
+// User display preferences. Currency syncs to the owner's profile, with
+// localStorage retained for immediate rendering and legacy migration.
 //
 // Theme handling: as of the terminal-theme merge, terminal-dark is the
 // ONLY theme. Palette lives in :root in globals.css. The apply*Theme
@@ -8,6 +8,8 @@
 
 import { useSyncExternalStore } from "react";
 import type { DisplayUnit } from "@/components/UnitContext";
+import { isDisplayUnit } from "./display-unit";
+import { supabase } from "./supabase";
 
 export type Theme = "terminal-dark";
 
@@ -17,6 +19,9 @@ export interface UserSettings {
 }
 
 const KEY = "aiw_settings_v1";
+const OWNER_KEY = "aiw_settings_owner_v1";
+let accountOwner: string | null = null;
+let accountGeneration = 0;
 
 const DEFAULTS: UserSettings = {
   unit: "u",
@@ -35,7 +40,7 @@ function readFromStorage(): UserSettings {
     if (!raw) return DEFAULTS;
     const parsed = JSON.parse(raw) as Partial<UserSettings>;
     return {
-      unit: parsed.unit ?? DEFAULTS.unit,
+      unit: isDisplayUnit(parsed.unit) ? parsed.unit : DEFAULTS.unit,
       theme: DEFAULTS.theme,
     };
   } catch {
@@ -61,6 +66,75 @@ export function saveSettings(s: UserSettings): void {
   cachedSnapshot = s;
   snapshotInitialised = true;
   notify();
+}
+
+/** Sync only presentation preferences. Never reads or writes betting records. */
+export function syncAccountSettings(userId: string | null): () => void {
+  accountOwner = userId;
+  const generation = ++accountGeneration;
+  const current = () => generation === accountGeneration && accountOwner === userId;
+  if (userId && supabase) {
+    const client = supabase;
+    void (async () => {
+      const { data, error } = await client.from("profiles")
+        .select("display_unit").eq("user_id", userId).maybeSingle();
+      if (error || !data || !current()) return;
+      let unit = data.display_unit;
+      if (!isDisplayUnit(unit)) {
+        // Adopt an explicit old browser preference only once. Never overwrite
+        // an account preference with a different device's default.
+        const priorOwner = window.localStorage.getItem(OWNER_KEY);
+        const raw = window.localStorage.getItem(priorOwner === userId ? `${KEY}:${userId}` : KEY);
+        const legacy = raw ? JSON.parse(raw) as Partial<UserSettings> : null;
+        if ((!priorOwner || priorOwner === userId) && isDisplayUnit(legacy?.unit)) {
+          const { data: saved, error: saveError } = await client.from("profiles")
+            .update({ display_unit: legacy.unit }).eq("user_id", userId)
+            .is("display_unit", null).select("display_unit").maybeSingle();
+          if (saveError || !current()) return;
+          if (saved) unit = saved.display_unit;
+          else {
+            // Another device may have saved first. Read its choice instead.
+            const { data: latest } = await client.from("profiles")
+              .select("display_unit").eq("user_id", userId).maybeSingle();
+            unit = latest?.display_unit;
+          }
+        }
+      }
+      if (!current()) return;
+      if (!isDisplayUnit(unit)) {
+        // No explicit preference on this device. Do not turn a default into
+        // an account choice that blocks migration from the original browser.
+        window.localStorage.setItem(OWNER_KEY, userId);
+        cachedSnapshot = DEFAULTS;
+        snapshotInitialised = true;
+        notify();
+        return;
+      }
+      const settings = { ...DEFAULTS, unit };
+      window.localStorage.setItem(OWNER_KEY, userId);
+      window.localStorage.setItem(`${KEY}:${userId}`, JSON.stringify(settings));
+      saveSettings(settings);
+    })().catch(() => { /* Keep local preferences usable; Settings can retry. */ });
+  }
+  return () => { if (accountOwner === userId) { accountOwner = null; accountGeneration++; } };
+}
+
+export async function saveAccountSettings(settings: UserSettings, userId?: string): Promise<string | null> {
+  if (!isDisplayUnit(settings.unit)) return "Choose a valid display currency.";
+  if (userId) {
+    if (!supabase || accountOwner !== userId) return "Your account is still loading. Please try again.";
+    // Invalidate an in-flight initial read so it cannot undo this choice.
+    accountGeneration++;
+    const { data, error } = await supabase.from("profiles")
+      .update({ display_unit: settings.unit }).eq("user_id", userId)
+      .select("display_unit").maybeSingle();
+    if (error || !data) return "Could not save your profile currency. Please try again.";
+    if (accountOwner !== userId) return "Account changed. Please reopen Settings.";
+    window.localStorage.setItem(OWNER_KEY, userId);
+    window.localStorage.setItem(`${KEY}:${userId}`, JSON.stringify(settings));
+  }
+  saveSettings(settings);
+  return null;
 }
 
 function subscribe(cb: () => void): () => void {

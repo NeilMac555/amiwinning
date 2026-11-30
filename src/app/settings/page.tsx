@@ -7,7 +7,7 @@ import { UnitProvider, type DisplayUnit } from "@/components/UnitContext";
 import {
   applyThemeForSignedIn,
   useSettings,
-  saveSettings,
+  saveAccountSettings,
   type UserSettings,
 } from "@/lib/settings";
 import { clearBets, loadBets } from "@/lib/import/store";
@@ -39,6 +39,8 @@ export default function SettingsPage() {
   const [clearTick, setClearTick] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [savingUnit, setSavingUnit] = useState(false);
+  const [unitError, setUnitError] = useState<string | null>(null);
   const [newBookName, setNewBookName] = useState("");
   const [creatingBook, setCreatingBook] = useState(false);
   const [confirmDeleteBookId, setConfirmDeleteBookId] = useState<string | null>(
@@ -118,12 +120,20 @@ export default function SettingsPage() {
     await refreshBooks();
   };
 
-  const update = (patch: Partial<UserSettings>) => {
+  const update = async (patch: Partial<UserSettings>) => {
+    if (savingUnit) return;
     const next = { ...settings, ...patch };
-    // saveSettings notifies subscribers; useSettings() picks up the change.
-    saveSettings(next);
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 1200);
+    setSavingUnit(true);
+    setUnitError(null);
+    setSavedNotice(false);
+    try {
+      const error = await saveAccountSettings(next, user?.id);
+      if (error) { setUnitError(error); return; }
+      setSavedNotice(true);
+      setTimeout(() => setSavedNotice(false), 1200);
+    } catch {
+      setUnitError("Could not save your profile currency. Please try again.");
+    } finally { setSavingUnit(false); }
   };
 
   const onClearData = () => {
@@ -147,8 +157,7 @@ export default function SettingsPage() {
               <div>
                 <h1 className="page-title">Settings</h1>
                 <div className="page-subtitle">
-                  Preferences and books. Books sync to your account. Display
-                  preferences are saved in this browser.
+                  Preferences and books. Your display currency syncs to your account and shared profiles.
                 </div>
               </div>
               {savedNotice && (
@@ -173,7 +182,7 @@ export default function SettingsPage() {
               <ProfilePanel />
             </Section>
 
-            <Section title="Display unit" subtitle="How stakes and P/L are shown across the app.">
+            <Section title="Display unit" subtitle="Used across your dashboard and shared profiles. Changes labels only, not amounts or exchange rates.">
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {UNIT_OPTIONS.map((opt) => (
                   <Radio
@@ -185,6 +194,8 @@ export default function SettingsPage() {
                   />
                 ))}
               </div>
+              {savingUnit && <p role="status">Saving currency…</p>}
+              {unitError && <p role="alert" style={{ color: "var(--red)" }}>{unitError}</p>}
             </Section>
 
             <Section

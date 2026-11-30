@@ -1,3 +1,4 @@
+import { isDisplayUnit, type DisplayUnit } from "./display-unit";
 import { cache } from "react";
 import { PROTECTED_PROFILE_OWNER } from "./profile-access";
 // Public tipster profiles. Every signed-up user has one (auto-created by the
@@ -17,6 +18,7 @@ export interface Profile {
   displayName: string | null;
   bio: string | null;
   avatarUrl: string | null;
+  displayUnit?: DisplayUnit;
   createdAt: string;
 }
 
@@ -27,12 +29,14 @@ interface ProfileRow {
   display_name: string | null;
   bio: string | null;
   avatar_url: string | null;
+  display_unit?: string | null;
   created_at: string;
 }
 
 function rowToProfile(r: ProfileRow): Profile {
   return {
     userId: r.user_id,
+    displayUnit: isDisplayUnit(r.display_unit) ? r.display_unit : "u",
     handle: r.handle,
     isPublic: r.is_public,
     displayName: r.display_name,

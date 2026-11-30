@@ -1,3 +1,4 @@
+import { fmtPL, type DisplayUnit } from "@/lib/display-unit";
 // Per-profile OG card. Generated on-demand the first time someone links to
 // /u/<handle> from Twitter / Telegram / Discord; cached after that. The
 // card shows handle, lifetime profit (giant Fraunces number), sample size,
@@ -14,6 +15,7 @@ import { computeEquity } from "@/lib/aggregate";
 export const alt = "Am I Up profile";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+export const dynamic = "force-dynamic";
 
 interface OgProps {
   params: Promise<{ handle: string }>;
@@ -32,11 +34,7 @@ const C = {
   red: "#B5402E",
 };
 
-function fmtPl(pl: number): { value: string; tone: "pos" | "neg" | "flat" } {
-  if (pl > 0.05) return { value: `+${pl.toFixed(1)}u`, tone: "pos" };
-  if (pl < -0.05) return { value: `${pl.toFixed(1)}u`, tone: "neg" };
-  return { value: "0.0u", tone: "flat" };
-}
+function fmtPl(pl: number, unit: DisplayUnit): { value: string; tone: "pos" | "neg" | "flat" } { return { value: fmtPL(pl, unit), tone: pl > 0 ? "pos" : pl < 0 ? "neg" : "flat" }; }
 
 function sparkPath(values: number[], w: number, h: number): string {
   if (values.length < 2) return "";
@@ -82,7 +80,7 @@ export default async function Image({ params }: OgProps) {
 
   const settledCount = bets.filter((b) => b.status !== "pending").length;
   const lifetimePl = bets.reduce((s, b) => s + b.pl, 0);
-  const lifetime = fmtPl(lifetimePl);
+  const lifetime = fmtPl(lifetimePl, profile.displayUnit ?? "u");
   const plColor =
     lifetime.tone === "pos"
       ? C.green

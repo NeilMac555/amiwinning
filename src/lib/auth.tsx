@@ -21,6 +21,7 @@ import { migrateLocalToSupabase, type MigrationResult } from "./migration";
 import { flushPendingSyncs, pullFromSupabase } from "./bet-sync";
 import { runDataCleanup, type CleanupResult } from "./data-cleanup";
 import { setCurrentUserId } from "./import/store";
+import { syncAccountSettings } from "./settings";
 import {
   ensureDefaultBook,
   loadActiveBookId,
@@ -143,6 +144,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setCurrentUserId(user?.id ?? null);
   }, [user]);
+
+  useEffect(() => syncAccountSettings(user?.id ?? null), [user?.id]);
 
   // On sign-in: load books, migrate any localStorage bets up, then pull the
   // canonical state back down. Bump betsVersion so any mounted pages re-read.
